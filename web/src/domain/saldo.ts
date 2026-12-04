@@ -2,11 +2,21 @@ import type { Carteira, Categoria, Lancamento } from './schema';
 
 export type Linha = { l: Lancamento; saldo: number };
 
+/**
+ * Lançamento que move dinheiro entre o caixa e a carteira (aporte < 0, resgate > 0).
+ * Não é receita nem despesa: fica fora de entradas/saídas e vai em `aportes`; o saldo em caixa muda igual.
+ */
+export const ehInvestimento = (l: Lancamento) => !!l.investimentoId || l.categoria === 'investimento';
+
 export type Mes = {
   mes: string; // AAAA-MM
   abertura: number;
+  /** Receitas (sem resgates de investimento). */
   entradas: number;
-  saidas: number; // negativo
+  /** Despesas, negativo (sem aportes em investimento). */
+  saidas: number;
+  /** Movimento líquido para a carteira: aportes (−) e resgates (+). fechamento = abertura + entradas + saidas + aportes. */
+  aportes: number;
   fechamento: number;
   aDefinir: number; // qtd de lançamentos sem valor
   linhas: Linha[];
@@ -26,27 +36,28 @@ export function ordenar(ls: Lancamento[]): Lancamento[] {
     .map((x) => x.l);
 }
 
-/** Todos os meses, do saldo inicial ao último lançamento, com saldo corrido. */
-export function calcularMeses(c: Carteira): Mes[] {
+/** Todos os meses, do saldo inicial ao último lançamento (ou até `ate`, se for depois), com saldo corrido. */
+export function calcularMeses(c: Carteira, ate?: string): Mes[] {
   const ord = ordenar(c.lancamentos);
   const inv: Record<string, number> = Object.fromEntries(c.investimentos.map((i) => [i.id, i.saldoBaseCentavos]));
   const primeiro = c.saldoInicial.data.slice(0, 7);
   const ultimoLanc = ord.at(-1)?.data.slice(0, 7) ?? primeiro;
-  const ultimo = ultimoLanc > primeiro ? ultimoLanc : primeiro;
+  const ultimo = [primeiro, ultimoLanc, ate ?? ''].reduce((a, b) => (b > a ? b : a));
 
   const meses: Mes[] = [];
   let saldo = c.saldoInicial.valorCentavos;
   let i = 0;
   // lançamentos anteriores ao saldo inicial entram no primeiro mês
   for (let mes = primeiro; mes <= ultimo; mes = proximoMes(mes)) {
-    const m: Mes = { mes, abertura: saldo, entradas: 0, saidas: 0, fechamento: 0, aDefinir: 0, linhas: [], investido: {} };
+    const m: Mes = { mes, abertura: saldo, entradas: 0, saidas: 0, aportes: 0, fechamento: 0, aDefinir: 0, linhas: [], investido: {} };
     while (i < ord.length && (ord[i].data.slice(0, 7) <= mes)) {
       const l = ord[i++];
       const v = l.valorCentavos;
       if (v === null) m.aDefinir++;
       else {
         saldo += v;
-        if (v > 0) m.entradas += v;
+        if (ehInvestimento(l)) m.aportes += v;
+        else if (v > 0) m.entradas += v;
         else m.saidas += v;
         if (l.investimentoId && l.investimentoId in inv) inv[l.investimentoId] -= v;
       }
@@ -73,6 +84,8 @@ export type Dia = {
   data: string; // AAAA-MM-DD
   entradas: number;
   saidas: number; // negativo
+  /** Aportes (−) e resgates (+) de investimento no dia. */
+  aportes: number;
   /** Saldo em caixa ao fim do dia (carrega o anterior em dias sem movimento). */
   saldo: number;
   linhas: Linha[];
@@ -87,13 +100,14 @@ export function diasDoMes(m: Mes): Dia[] {
   let i = 0;
   for (let d = 1; d <= total; d++) {
     const data = `${m.mes}-${String(d).padStart(2, '0')}`;
-    const dia: Dia = { data, entradas: 0, saidas: 0, saldo, linhas: [] };
+    const dia: Dia = { data, entradas: 0, saidas: 0, aportes: 0, saldo, linhas: [] };
     // "<=" também põe no dia 1 lançamentos anteriores ao saldo inicial
     while (i < m.linhas.length && m.linhas[i].l.data <= data) {
       const linha = m.linhas[i++];
       const v = linha.l.valorCentavos;
       if (v !== null) {
-        if (v > 0) dia.entradas += v;
+        if (ehInvestimento(linha.l)) dia.aportes += v;
+        else if (v > 0) dia.entradas += v;
         else dia.saidas += v;
       }
       dia.saldo = saldo = linha.saldo;
@@ -116,4 +130,34 @@ export function saldoEm(c: Carteira, data: string, apenasRealizados = false): nu
     saldo += l.valorCentavos;
   }
   return saldo;
+}
+
+/**
+ * Saldo atual da conta corrente: saldo inicial + tudo que já foi marcado como realizado,
+ * inclusive um lançamento com data futura que foi pago antes (o dinheiro já saiu da conta).
+ */
+export function saldoEmConta(c: Carteira): number {
+  return c.lancamentos.reduce((s, l) => (l.status === 'realizado' && l.valorCentavos !== null ? s + l.valorCentavos : s), c.saldoInicial.valorCentavos);
+}
+
+export type BlocoDia<D extends Dia> = { tipo: 'dia'; dia: D } | { tipo: 'vazio'; de: string; ate: string; saldo: number };
+
+/**
+ * Junta dias seguidos sem lançamento num bloco só ("06 a 09/12 · sem lançamentos"), como num extrato.
+ * O dia `manter` (hoje) fica sempre sozinho, mesmo vazio, para o usuário se localizar.
+ */
+export function agruparDiasVazios<D extends Dia>(dias: D[], temItens: (d: D) => boolean, manter?: string): BlocoDia<D>[] {
+  const out: BlocoDia<D>[] = [];
+  for (const d of dias) {
+    if (temItens(d) || d.data === manter) {
+      out.push({ tipo: 'dia', dia: d });
+      continue;
+    }
+    const ult = out.at(-1);
+    if (ult?.tipo === 'vazio') {
+      ult.ate = d.data;
+      ult.saldo = d.saldo;
+    } else out.push({ tipo: 'vazio', de: d.data, ate: d.data, saldo: d.saldo });
+  }
+  return out;
 }

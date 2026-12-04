@@ -15,6 +15,7 @@ const carteira = (lancamentos: Lancamento[]): Carteira => ({
   operacoes: [],
   proventos: [],
   metas: {},
+  recorrencias: [],
 });
 
 describe('calcularMeses', () => {
@@ -96,5 +97,29 @@ describe('saldoEm', () => {
     expect(saldoEm(c, '2026-12-04')).toBe(235471 + 700);
     expect(saldoEm(c, '2026-12-04', true)).toBe(235471 + 1000);
     expect(saldoEm(c, '2026-12-31', true)).toBe(235471 + 950);
+  });
+});
+
+describe('saldoEmConta', () => {
+  it('soma só os realizados, inclusive com data futura, e ignora valores a definir', async () => {
+    const { saldoEmConta } = await import('./saldo');
+    const c = carteira([
+      l('2026-12-02', 1000, { status: 'realizado' }),
+      l('2026-12-03', -300),
+      l('2027-01-10', -50, { status: 'realizado' }),
+      l('2026-12-04', null, { status: 'realizado' }),
+    ]);
+    expect(saldoEmConta(c)).toBe(235471 + 950);
+  });
+});
+
+describe('agruparDiasVazios', () => {
+  it('junta dias vazios seguidos e mantém hoje sozinho', async () => {
+    const { agruparDiasVazios, calcularMeses, diasDoMes } = await import('./saldo');
+    const [dez] = calcularMeses(carteira([l('2026-12-02', 100), l('2026-12-06', -50)]));
+    const blocos = agruparDiasVazios(diasDoMes(dez), (d) => d.linhas.length > 0, '2026-12-04');
+    expect(blocos.slice(0, 5).map((b) => (b.tipo === 'dia' ? b.dia.data.slice(8) : `${b.de.slice(8)}-${b.ate.slice(8)}`))).toEqual(['01-01', '02', '03-03', '04', '05-05']);
+    expect(blocos[5]).toMatchObject({ tipo: 'dia' });
+    expect(blocos[6]).toMatchObject({ tipo: 'vazio', de: '2026-12-07', ate: '2026-12-31', saldo: 235471 + 50 });
   });
 });

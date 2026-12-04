@@ -4,7 +4,34 @@ dist/
 .env*
 !.env.example
 
-# Dados pessoais: nunca versionar no repositório do produto
+# Configurações locais de ferramentas (podem conter caminhos e permissões pessoais)
+.claude/settings.local.json
+
+# ---------------------------------------------------------------------------
+# Dados pessoais/financeiros (LGPD): nunca versionar.
+# Cada pessoa que clonar começa com a própria carteira vazia.
+# ---------------------------------------------------------------------------
 data/*
 !data/README.md
+
+# Cópias de dados fora de data/ (backups, exportações, dumps)
+**/financas*.json
+**/*.antes-*.json
+*.bak
+*.backup
+*.ofx
+*.qif
+*.csv
+*.xls
+*.xlsx
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+backup/
+backups/
+exports/
+
+# Scripts de importação com dados pessoais embutidos
 web/scripts/importar-notion.ts
+web/scripts/*.local.*

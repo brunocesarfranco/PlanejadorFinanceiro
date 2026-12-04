@@ -176,7 +176,7 @@ describe('lerTextoInvestidor10', () => {
 describe('separarNovos', () => {
   it('compara como multiconjunto: só o excedente de operações iguais é novo', () => {
     const c: Carteira = {
-      versao: 1, saldoInicial: { data: '2026-12-01', valorCentavos: 0 }, lancamentos: [], proventos: [], metas: {},
+      versao: 1, saldoInicial: { data: '2026-12-01', valorCentavos: 0 }, lancamentos: [], proventos: [], metas: {}, recorrencias: [],
       investimentos: [{ id: 'rdb', nome: 'RDB Banco X 100% CDI', tipo: 'renda_fixa', saldoBaseCentavos: 0, dataBase: '2025-10-06' }],
       operacoes: [{ id: '1', investimentoId: 'rdb', data: '2025-11-27', tipo: 'venda', valorCentavos: 193 }],
     };

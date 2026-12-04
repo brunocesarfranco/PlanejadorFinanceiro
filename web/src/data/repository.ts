@@ -9,6 +9,7 @@ import {
   metasSchema,
   proventoSchema,
   lancamentoSchema,
+  recorrenciaSchema,
   sessaoSchema,
   type Carteira,
   type Cotacoes,
@@ -26,6 +27,8 @@ import {
   type Lancamento,
   type NovoInvestimento,
   type NovoLancamento,
+  type NovaRecorrencia,
+  type Recorrencia,
   type Sessao,
 } from '../domain/schema';
 
@@ -35,6 +38,12 @@ export interface FinanceRepository {
   criar(novo: NovoLancamento): Promise<Lancamento>;
   atualizar(id: string, dados: NovoLancamento): Promise<Lancamento>;
   remover(id: string): Promise<void>;
+  criarRecorrencia(nova: NovaRecorrencia): Promise<Recorrencia>;
+  atualizarRecorrencia(id: string, dados: NovaRecorrencia): Promise<Recorrencia>;
+  /** `manterLancamentos`: só desliga os lançamentos da conta, sem apagar os previstos. */
+  removerRecorrencia(id: string, manterLancamentos?: boolean): Promise<void>;
+  /** Completa os meses que faltam até o horizonte (12 meses) de todas as contas fixas. */
+  gerarRecorrencias(): Promise<{ criados: number }>;
   criarInvestimento(novo: NovoInvestimento): Promise<Investimento>;
   atualizarInvestimento(id: string, dados: NovoInvestimento): Promise<Investimento>;
   removerInvestimento(id: string): Promise<void>;
@@ -107,6 +116,10 @@ export const repo: FinanceRepository = {
   criar: async (novo) => lancamentoSchema.parse(await http('/lancamentos', json('POST', novo))),
   atualizar: async (i, dados) => lancamentoSchema.parse(await http(`/lancamentos/${id(i)}`, json('PUT', dados))),
   remover: async (i) => void (await http(`/lancamentos/${id(i)}`, { method: 'DELETE' })),
+  criarRecorrencia: async (nova) => recorrenciaSchema.parse(await http('/recorrencias', json('POST', nova))),
+  atualizarRecorrencia: async (i, dados) => recorrenciaSchema.parse(await http(`/recorrencias/${id(i)}`, json('PUT', dados))),
+  removerRecorrencia: async (i, manter) => void (await http(`/recorrencias/${id(i)}${manter ? '?manterLancamentos=1' : ''}`, { method: 'DELETE' })),
+  gerarRecorrencias: async () => (await http('/recorrencias/gerar', { method: 'POST' })) as { criados: number },
   criarInvestimento: async (novo) => investimentoSchema.parse(await http('/investimentos', json('POST', novo))),
   atualizarInvestimento: async (i, dados) =>
     investimentoSchema.parse(await http(`/investimentos/${id(i)}`, json('PUT', dados))),

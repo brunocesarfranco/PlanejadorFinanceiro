@@ -19,7 +19,12 @@ Organizador financeiro pessoal. Substitui o controle mensal no Notion. Produto *
 - Datas `YYYY-MM-DD` como string; nunca `toISOString()` para "hoje" (usar data local).
 - **Saldo nunca é persistido**: calculado em `src/domain/saldo.ts` a partir de `saldoInicial` + lançamentos ordenados por data (empate mantém ordem do array).
 - Investimento: lançamento com `investimentoId` e valor negativo sai do caixa e soma em `saldoBaseCentavos` do investimento.
+- **Aporte/resgate não é receita nem despesa** (`ehInvestimento`: `investimentoId` ou categoria investimento): fica fora de `entradas`/`saidas` e vai em `aportes` (Mes e Dia); resultado do mês = entradas + saídas; fechamento = abertura + resultado + aportes. Na tela aparece na cor da carteira com "→ carteira", nunca como despesa. Gráficos de saldo têm botão para empilhar a carteira sobre o saldo em conta (preferência `grafico.comCarteira`).
+- Contas fixas com a mesma fonte (ex.: dois pagamentos "Salário Valid") são casadas com avulsos pelo valor igual e depois pelo dia mais próximo; cada avulso cobre uma conta só.
 - `status`: `previsto` | `realizado`.
+- **Saldo em conta** (`saldoEmConta`): saldo inicial + todos os realizados (inclusive data futura paga antes). Divergência com o banco é corrigida com um lançamento realizado "Ajuste de saldo" (botão Ajustar), nunca mexendo no `saldoInicial`.
+- **Contas fixas** (`carteira.recorrencias`, `src/domain/recorrencias.ts`): dia de vencimento + valor **obrigatório** (conta de valor variável, como fatura/energia/água, não é conta fixa: fica como lançamento comum) + `inicio`/`fim` (AAAA-MM; `fim` = parcelas). Geram lançamentos previstos com `recorrenciaId` do mês atual até 12 meses à frente. Sem lançamento ligado no mês, adota o avulso de mesma fonte (sem acento/caixa) antes de criar. Salvar a conta padroniza os previstos ligados (data, fonte, categoria, valor); realizados nunca mudam. Excluir pode apagar os previstos futuros ou só desligá-los (`?manterLancamentos=1`). Dia > fim do mês = último dia.
+- **Previsões** (`src/domain/projecao.ts`, só cálculo, nada é gravado): `mesesComProjecao` é a **base única** de Mês a mês e Previsões (caixa idêntico nas duas): lançamentos + contas fixas projetadas (`proj:*`) nos meses além dos 12 já gerados, até 5 anos. Nunca estimar valor de lançamento "a definir". Carteira prevista = valor atual (`resumirCarteira`) + aportes − resgates futuros (lançamento com `investimentoId` ou categoria investimento), sem rendimento; patrimônio = caixa + carteira. Editar um lançamento projetado cria o lançamento real.
 - Investimento tem `tipo` (renda_fixa, fiis, acoes, etfs, cripto, outros; ausente = renda_fixa) e `valorAtualCentavos` opcional (valor de mercado informado à mão). Sem ele, atual = aplicado e não há rentabilidade. Cálculo em `src/domain/investimentos.ts`.
 - **Operações** (`carteira.operacoes`): compra/venda de ativo com `valorCentavos` (total, positivo) e `quantidade` opcional. Não afetam o caixa do Planejamento. Com quantidade: preço médio, venda baixa o custo proporcionalmente. Sem quantidade (renda fixa): venda abate do aplicado até zero (excedente = rendimento). Aportes planejados continuam como lançamentos com `investimentoId`. `taxasCentavos` da compra entra no custo (preço médio), como no Investidor10.
 - Valor atual (prioridade): cotação × quantidade (tipos cotados; código = nome do ativo) → CDI acumulado se `percentualCdi` (renda fixa sem quantidade) → `valorAtualCentavos` manual → aplicado.
@@ -38,6 +43,8 @@ Todas as rotas, exceto login, exigem `Authorization: Bearer <token>`; 401 devolv
 - `POST /api/lancamentos` (NovoLancamento) → `Lancamento` (201)
 - `PUT /api/lancamentos/:id` (NovoLancamento) → `Lancamento`
 - `DELETE /api/lancamentos/:id` → 204
+- `POST /api/recorrencias` (NovaRecorrencia) → `Recorrencia` (201) · `PUT /api/recorrencias/:id` → `Recorrencia`: ambos já aplicam a conta nos lançamentos do mês atual em diante
+- `DELETE /api/recorrencias/:id[?manterLancamentos=1]` → 204 (apaga os previstos dela do mês atual em diante, ou só desliga com `manterLancamentos`; o resto fica, desligado) · `POST /api/recorrencias/gerar` → contagens (completa meses faltantes até o horizonte, sem alterar os existentes)
 - `POST /api/investimentos` (NovoInvestimento) → `Investimento` (201) · `PUT /api/investimentos/:id` → `Investimento`
 - `DELETE /api/investimentos/:id` → 204 (apaga as operações do ativo junto), ou 409 se houver lançamentos ligados
 - `POST /api/operacoes` (NovaOperacao) → `Operacao` (201) · `PUT /api/operacoes/:id` → `Operacao` · `DELETE /api/operacoes/:id` → 204
@@ -53,7 +60,7 @@ Multiusuário (futuro): cada usuário terá suas carteiras; rotas ganham escopo 
 ## Estrutura
 - `src/domain/`: schema, dinheiro (`money.ts`), cálculo (`saldo.ts`) + testes. Funções puras.
 - `src/data/repository.ts`: interface `FinanceRepository` + implementação HTTP (`VITE_API_URL`, padrão `/api`).
-- `src/features/`: `auth/` (login), `shell/` (topbar + menu de módulos), `planejamento/` (fluxo mensal), `carteira/` (dashboard de investimentos). Rotas por hash: `#/planejamento`, `#/carteira/<aba>` (resumo, posicoes, proventos, patrimonio, rentabilidade, analise, operacoes; uma por arquivo em `carteira/abas/`, recebendo `CtxCarteira` de `comum.ts`).
+- `src/features/`: `auth/` (login), `shell/` (topbar + menu de módulos), `planejamento/` (fluxo mensal), `carteira/` (dashboard de investimentos). Rotas por hash: `#/planejamento/<aba>` (mes[/AAAA-MM], previsoes, contas-fixas), `#/carteira/<aba>` (resumo, posicoes, proventos, patrimonio, rentabilidade, analise, operacoes; uma por arquivo em `carteira/abas/`, recebendo `CtxCarteira` de `comum.ts`).
 - `src/ui/`: componentes sem regra de negócio: ícones, cards/KPIs, modal, gráficos SVG próprios (`BarChart`, `Donut`; sem lib de gráficos).
 - Visual: tema escuro padrão + claro (`data-theme`), modo privado (classe `.valor` borra valores). Cores de série `--s1..--s6` em `styles.css` vêm de paleta validada para daltonismo; cor segue o tipo de investimento, nunca a posição.
 - `scripts/importar-notion.ts`: importação única do histórico do Notion. Contém dados pessoais: **fora do git**.
@@ -62,7 +69,7 @@ Multiusuário (futuro): cada usuário terá suas carteiras; rotas ganham escopo 
 1. ✅ Setup, domínio, dev-api, importação, tela do mês com CRUD
 1b. ✅ Layout executivo, login (fachada), módulos Planejamento e Carteira
 2. Validar dados importados; testar inserção
-3. Recorrências (gerar meses futuros) e projeção
+3. Recorrências (✅ contas fixas) e projeção
 4. Investimentos (tela própria) e cartões (faturas)
 5. Painel com gráficos (saldo fim de mês, investido)
 6. API .NET + auth + deploy

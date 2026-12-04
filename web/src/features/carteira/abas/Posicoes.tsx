@@ -5,11 +5,15 @@ import { nomeTipo, type TipoInvestimento } from '../../../domain/schema';
 import { Variacao } from '../../../ui/Card';
 import { Icone } from '../../../ui/icons';
 import { usePreferencia } from '../../../ui/preferencias';
+import { DicaValor } from '../../../ui/DicaValor';
 import { Valor } from '../../../ui/Valor';
 import { corTipo, dataBr, type CtxCarteira } from '../comum';
 
 const Pct = ({ x }: { x: number | null | undefined }) =>
   x === null || x === undefined ? <span className="mudo">—</span> : <span className={`num ${x >= 0 ? 'pos' : 'neg'}`}>{formatarPct(x, true)}</span>;
+
+const pergunta = (x: number) => `Quanto uma variação de ${formatarPct(x, true)} representa?`;
+const PERGUNTA_TOTAL = 'Lucro total (valorização + proventos)';
 
 /** Blocos por classe de ativo (como "Ativos" do Investidor10). Usado no Resumo e em Posições. */
 export function GruposAtivos(ctx: CtxCarteira) {
@@ -29,6 +33,7 @@ export function GruposAtivos(ctx: CtxCarteira) {
         const comQtd = abertas.some((p) => p.quantidade !== null);
         const aplicado = abertas.reduce((s, p) => s + p.aplicado, 0);
         const lucro = abertas.reduce((s, p) => s + p.lucro, 0);
+        const lucroTotal = abertas.reduce((s, p) => s + p.lucroTotal, 0);
         const meta = carteira.metas[a.tipo];
         const ideal = meta !== undefined && abertas.length ? meta / 100 / abertas.length : null;
         const rentTipo = desempenho?.porTipo[a.tipo]?.total;
@@ -42,8 +47,8 @@ export function GruposAtivos(ctx: CtxCarteira) {
               <dl>
                 <div><dt>Ativos</dt><dd className="num">{a.qtd}</dd></div>
                 <div><dt>Valor total</dt><dd><Valor v={a.valor} /></dd></div>
-                <div><dt title="Valor atual ÷ valor aplicado">Variação</dt><dd>{aplicado > 0 && abertas.some((p) => p.rentabilidade !== null) ? <Variacao x={lucro / aplicado} /> : <span className="mudo">—</span>}</dd></div>
-                <div><dt title="Rentabilidade no tempo (TWR), com proventos">Rentabilidade</dt><dd>{rentTipo === undefined ? <span className="mudo">—</span> : <Variacao x={rentTipo} />}</dd></div>
+                <div><dt title="Valor atual ÷ valor aplicado">Variação</dt><dd>{aplicado > 0 && abertas.some((p) => p.rentabilidade !== null) ? <DicaValor pergunta={pergunta(lucro / aplicado)} centavos={lucro}><Variacao x={lucro / aplicado} /></DicaValor> : <span className="mudo">—</span>}</dd></div>
+                <div><dt title="Rentabilidade no tempo (TWR), com proventos">Rentabilidade</dt><dd>{rentTipo === undefined ? <span className="mudo">—</span> : <DicaValor pergunta={PERGUNTA_TOTAL} centavos={lucroTotal}><Variacao x={rentTipo} /></DicaValor>}</dd></div>
                 <div><dt>% na carteira</dt><dd className="num">{formatarPct(a.pct, false).replace(',00', '')}{meta !== undefined && <span className="mudo"> / {meta}%</span>}</dd></div>
               </dl>
               <Icone nome="baixo" className={`seta ${aberto ? 'aberta' : ''}`} />
@@ -90,10 +95,10 @@ export function GruposAtivos(ctx: CtxCarteira) {
                                 <td className="dir num">{p.quantidade === null ? '—' : formatarQuantidade(p.quantidade)}</td>
                                 <td className="dir">{p.precoMedio === null ? <span className="mudo">—</span> : <Valor v={Math.round(p.precoMedio)} />}</td>
                                 <td className="dir">{p.precoAtual === null ? <span className="mudo" title={mercado.semCotacao[p.inv.nome.toUpperCase()] ?? 'Sem cotação'}>—</span> : <Valor v={Math.round(p.precoAtual)} />}</td>
-                                <td className="dir"><Pct x={p.variacao} /></td>
+                                <td className="dir">{p.variacao === null ? <Pct x={null} /> : <DicaValor pergunta={pergunta(p.variacao)} centavos={p.lucro}><Pct x={p.variacao} /></DicaValor>}</td>
                               </>
                             ) : <td className="dir"><Valor v={p.aplicado} /></td>}
-                            <td className="dir">{r === null ? <span className="mudo">—</span> : <Variacao x={r} />}</td>
+                            <td className="dir">{r === null ? <span className="mudo">—</span> : <DicaValor pergunta={PERGUNTA_TOTAL} centavos={p.lucroTotal}><Variacao x={r} /></DicaValor>}</td>
                             <td className="dir"><Valor v={p.atual} className="forte" /></td>
                             <td className="dir col-opcional">{p.proventos ? <Valor v={p.proventos} /> : <span className="mudo">—</span>}</td>
                             <td className="dir num">{formatarPct(pct)}</td>

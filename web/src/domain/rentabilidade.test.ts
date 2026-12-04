@@ -3,7 +3,7 @@ import { calcularDesempenho, indiceTwr, retornoEntre, simularCarteira, tabelaMen
 import type { Carteira, Historico } from './schema';
 
 const base = (extra: Partial<Carteira>): Carteira => ({
-  versao: 1, saldoInicial: { data: '2026-01-01', valorCentavos: 0 }, lancamentos: [], proventos: [], metas: {},
+  versao: 1, saldoInicial: { data: '2026-01-01', valorCentavos: 0 }, lancamentos: [], proventos: [], metas: {}, recorrencias: [],
   investimentos: [{ id: 'a', nome: 'AAAA3', tipo: 'acoes', saldoBaseCentavos: 0, dataBase: '2026-01-01' }],
   operacoes: [], ...extra,
 });

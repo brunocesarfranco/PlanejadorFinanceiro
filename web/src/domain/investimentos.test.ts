@@ -11,7 +11,7 @@ const inv = (extra: Partial<Investimento> = {}): Investimento => ({
   id: 'a', nome: 'A', tipo: 'renda_fixa', saldoBaseCentavos: 100000, dataBase: '2026-12-01', ...extra,
 });
 const carteira = (investimentos: Investimento[], lancamentos: Lancamento[], operacoes: Operacao[] = [], proventos: Provento[] = []): Carteira => ({
-  versao: 1, saldoInicial: { data: '2026-12-01', valorCentavos: 0 }, investimentos, lancamentos, operacoes, proventos, metas: {},
+  versao: 1, saldoInicial: { data: '2026-12-01', valorCentavos: 0 }, investimentos, lancamentos, operacoes, proventos, metas: {}, recorrencias: [],
 });
 const op = (data: string, tipo: Operacao['tipo'], valorCentavos: number, quantidade?: number, investimentoId = 'a', taxasCentavos?: number): Operacao => ({
   id: String(++n), investimentoId, data, tipo, valorCentavos, quantidade, taxasCentavos,

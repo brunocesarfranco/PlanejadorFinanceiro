@@ -12,9 +12,12 @@ import {
   novoProventoSchema,
   novoInvestimentoSchema,
   novoLancamentoSchema,
+  novaRecorrenciaSchema,
   type Carteira,
   type Usuario,
 } from '../src/domain/schema';
+import { hoje } from '../src/domain/money';
+import { aplicarRecorrencia, gerarRecorrencias, removerRecorrencia } from '../src/domain/recorrencias';
 import { buscarProventos as proventosInvestidor10 } from './investidor10';
 import { buscarCdi, buscarCotacoes, buscarHistorico, codigoValido } from './mercado';
 
@@ -27,7 +30,15 @@ export function devApi(arquivo: string): Plugin {
   let fila: Promise<unknown> = Promise.resolve();
   const sessoes = new Map<string, Usuario>();
 
-  const ler = async (): Promise<Carteira> => carteiraSchema.parse(JSON.parse(await readFile(arquivo, 'utf8')));
+  /** Sem arquivo (clone novo), começa com carteira vazia; a primeira gravação cria o arquivo. */
+  const ler = async (): Promise<Carteira> => {
+    try {
+      return carteiraSchema.parse(JSON.parse(await readFile(arquivo, 'utf8')));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+      return carteiraSchema.parse({ versao: 1, saldoInicial: { data: hoje(), valorCentavos: 0 }, investimentos: [], lancamentos: [] });
+    }
+  };
   const gravar = async (c: Carteira) => {
     const tmp = `${arquivo}.tmp`;
     await writeFile(tmp, JSON.stringify(c, null, 2) + '\n', 'utf8');
@@ -139,6 +150,37 @@ export function devApi(arquivo: string): Plugin {
           }
           if (idLanc && req.method === 'DELETE') {
             await alterar((c) => (c.lancamentos = c.lancamentos.filter((l) => l.id !== decodeURIComponent(idLanc))));
+            return enviar(res, 204);
+          }
+
+          // --- Contas fixas (recorrências) ---
+          // Ao salvar, a API já gera/ajusta os lançamentos previstos do mês atual em diante.
+          const mesAtual = hoje().slice(0, 7);
+          if (req.method === 'POST' && url === '/recorrencias/gerar') {
+            return enviar(res, 200, await alterar((c) => gerarRecorrencias(c, mesAtual, randomUUID)));
+          }
+          const idRec = url.match(/^\/recorrencias\/([^/]+)$/)?.[1];
+          if (req.method === 'POST' && url === '/recorrencias') {
+            const nova = { ...novaRecorrenciaSchema.parse(await corpo(req)), id: randomUUID() };
+            await alterar((c) => {
+              c.recorrencias.push(nova);
+              aplicarRecorrencia(c, nova, mesAtual, randomUUID);
+            });
+            return enviar(res, 201, nova);
+          }
+          if (idRec && req.method === 'PUT') {
+            const dados = novaRecorrenciaSchema.parse(await corpo(req));
+            const atual = await alterar((c) => {
+              const i = c.recorrencias.findIndex((r) => r.id === decodeURIComponent(idRec));
+              if (i < 0) return null;
+              const r = (c.recorrencias[i] = { ...dados, id: c.recorrencias[i].id });
+              aplicarRecorrencia(c, r, mesAtual, randomUUID);
+              return r;
+            });
+            return atual ? enviar(res, 200, atual) : enviar(res, 404, 'Conta fixa não encontrada');
+          }
+          if (idRec && req.method === 'DELETE') {
+            await alterar((c) => removerRecorrencia(c, decodeURIComponent(idRec), mesAtual, params.get('manterLancamentos') === '1'));
             return enviar(res, 204);
           }
 
@@ -255,8 +297,6 @@ export function devApi(arquivo: string): Plugin {
 
           enviar(res, 404, 'Rota não encontrada');
         } catch (e) {
-          if ((e as NodeJS.ErrnoException).code === 'ENOENT')
-            return enviar(res, 500, 'data/financas.json não existe. Rode: npm run importar');
           if (e instanceof ZodError) return enviar(res, 400, e.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n'));
           enviar(res, 500, String((e as Error).message ?? e));
         }

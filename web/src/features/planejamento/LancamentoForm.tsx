@@ -28,6 +28,7 @@ export function LancamentoForm({ inicial, investimentos, onSalvar, onCancelar }:
       data: f.data, fonte: f.fonte, descricao: f.descricao, categoria: f.categoria, status: f.status,
       valorCentavos: abs === null ? null : f.tipo === 'saida' ? -abs : abs,
       investimentoId: f.categoria === 'investimento' && f.investimentoId ? f.investimentoId : undefined,
+      recorrenciaId: inicial.recorrenciaId,
       obs: f.obs.trim() || undefined,
     });
     if (!r.success) return setErro(r.error.issues.map((i) => i.message).join('. '));

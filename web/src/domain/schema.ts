@@ -23,10 +23,35 @@ export const novoLancamentoSchema = z.object({
   categoria: z.enum(categorias),
   status: z.enum(['previsto', 'realizado']),
   investimentoId: z.string().optional(),
+  /** Conta fixa que gerou este lançamento (ver `recorrencias`). */
+  recorrenciaId: z.string().optional(),
   obs: z.string().max(500).optional(),
 });
 
 export const lancamentoSchema = novoLancamentoSchema.extend({ id: z.string().min(1) });
+
+const mes = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mês deve ser AAAA-MM');
+
+/**
+ * Conta fixa (recorrência mensal): gera um lançamento previsto por mês no `dia` indicado
+ * (dia maior que o mês = último dia), sempre com valor definido. Conta de valor variável
+ * (fatura, energia) não é conta fixa: fica como lançamento comum.
+ */
+export const novaRecorrenciaSchema = z
+  .object({
+    fonte: z.string().trim().min(1, 'Informe o nome da conta').max(80),
+    descricao: z.string().trim().max(200).default(''),
+    categoria: z.enum(categorias),
+    valorCentavos: centavos.refine((v) => v !== 0, 'Informe o valor da conta'),
+    dia: z.number().int().min(1, 'Dia entre 1 e 31').max(31, 'Dia entre 1 e 31'),
+    /** Primeiro mês (AAAA-MM). */
+    inicio: mes,
+    /** Último mês, inclusive (parcelas). Ausente = sem fim. */
+    fim: mes.optional(),
+  })
+  .refine((r) => !r.fim || r.fim >= r.inicio, { message: 'O último mês deve ser depois do primeiro', path: ['fim'] });
+
+export const recorrenciaSchema = novaRecorrenciaSchema.innerType().extend({ id: z.string().min(1) });
 
 export const tiposInvestimento = ['renda_fixa', 'fiis', 'acoes', 'etfs', 'cripto', 'outros'] as const;
 export const nomeTipo: Record<TipoInvestimento, string> = {
@@ -116,6 +141,7 @@ export const carteiraSchema = z.object({
   operacoes: z.array(operacaoSchema).default([]),
   proventos: z.array(proventoSchema).default([]),
   metas: metasSchema.default({}),
+  recorrencias: z.array(recorrenciaSchema).default([]),
 });
 
 /** Cotação de um ativo, em reais (número decimal; BTC pode passar de 100 mil). */
@@ -167,6 +193,8 @@ export const sessaoSchema = z.object({ token: z.string().min(1), usuario: usuari
 export type Categoria = (typeof categorias)[number];
 export type NovoLancamento = z.infer<typeof novoLancamentoSchema>;
 export type Lancamento = z.infer<typeof lancamentoSchema>;
+export type NovaRecorrencia = z.infer<typeof novaRecorrenciaSchema>;
+export type Recorrencia = z.infer<typeof recorrenciaSchema>;
 export type TipoInvestimento = (typeof tiposInvestimento)[number];
 export type NovoInvestimento = z.infer<typeof novoInvestimentoSchema>;
 export type Investimento = z.infer<typeof investimentoSchema>;
