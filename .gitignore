@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env*
+!.env.example
+
+# Dados pessoais: nunca versionar no repositório do produto
+data/*
+!data/README.md
+web/scripts/importar-notion.ts
