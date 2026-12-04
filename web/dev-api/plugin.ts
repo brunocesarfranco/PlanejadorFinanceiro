@@ -15,6 +15,7 @@ import {
   type Carteira,
   type Usuario,
 } from '../src/domain/schema';
+import { hoje } from '../src/domain/money';
 import { buscarProventos as proventosInvestidor10 } from './investidor10';
 import { buscarCdi, buscarCotacoes, buscarHistorico, codigoValido } from './mercado';
 
@@ -27,7 +28,15 @@ export function devApi(arquivo: string): Plugin {
   let fila: Promise<unknown> = Promise.resolve();
   const sessoes = new Map<string, Usuario>();
 
-  const ler = async (): Promise<Carteira> => carteiraSchema.parse(JSON.parse(await readFile(arquivo, 'utf8')));
+  /** Sem arquivo (clone novo), começa com carteira vazia; a primeira gravação cria o arquivo. */
+  const ler = async (): Promise<Carteira> => {
+    try {
+      return carteiraSchema.parse(JSON.parse(await readFile(arquivo, 'utf8')));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+      return carteiraSchema.parse({ versao: 1, saldoInicial: { data: hoje(), valorCentavos: 0 }, investimentos: [], lancamentos: [] });
+    }
+  };
   const gravar = async (c: Carteira) => {
     const tmp = `${arquivo}.tmp`;
     await writeFile(tmp, JSON.stringify(c, null, 2) + '\n', 'utf8');
@@ -255,8 +264,6 @@ export function devApi(arquivo: string): Plugin {
 
           enviar(res, 404, 'Rota não encontrada');
         } catch (e) {
-          if ((e as NodeJS.ErrnoException).code === 'ENOENT')
-            return enviar(res, 500, 'data/financas.json não existe. Rode: npm run importar');
           if (e instanceof ZodError) return enviar(res, 400, e.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('\n'));
           enviar(res, 500, String((e as Error).message ?? e));
         }
