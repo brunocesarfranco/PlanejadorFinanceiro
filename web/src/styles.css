@@ -81,7 +81,18 @@ button.fantasma:hover:not(:disabled) { color: var(--ink); }
 button.icone { padding: 0; width: 36px; min-height: 36px; background: transparent; border-color: transparent; color: var(--mute); }
 button.icone:hover:not(:disabled) { color: var(--ink); background: var(--surface-3); border-color: transparent; }
 button.icone.perigo:hover:not(:disabled) { color: var(--neg); background: var(--neg-bg); }
+a.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
+  border: 1px solid var(--line-forte); background: var(--surface); color: var(--ink);
+  border-radius: 8px; padding: 0 14px; min-height: 38px; font-weight: 500; white-space: nowrap;
+  transition: background .15s, border-color .15s;
+}
+a.botao:hover { border-color: var(--mute); background: var(--surface-2); }
+.voltar { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--mute); text-decoration: none; margin-bottom: 4px; }
+.voltar:hover { color: var(--ink); }
+.marca-fixa { display: inline-flex; vertical-align: -1px; margin-left: 6px; color: var(--mute); }
 button.link { background: none; border: 0; padding: 0; min-height: auto; color: var(--primary); font-weight: 500; }
+button.link.pequeno { font-size: 12px; margin-left: 6px; }
 button.largo { width: 100%; min-height: 44px; font-size: 15px; }
 
 /* ---------- Utilitários ---------- */
@@ -139,6 +150,10 @@ button.largo { width: 100%; min-height: 44px; font-size: 15px; }
 .seletor-mes { display: flex; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--raio); padding: 3px; }
 .seletor-mes strong { min-width: 11em; text-align: center; font-weight: 600; }
 .seletor-mes button.fantasma { border: 0; }
+.seletor-mes.compacto { padding: 1px; }
+.seletor-mes.compacto strong { min-width: 6.5em; font-size: 13px; }
+.seletor-mes.compacto button.icone { width: 30px; min-height: 30px; }
+.seletor-mes.compacto button.fantasma { min-height: 30px; }
 
 .erro {
   display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--neg); background: var(--neg-bg); color: var(--neg);
@@ -166,6 +181,16 @@ button.largo { width: 100%; min-height: 44px; font-size: 15px; }
 }
 .selo.pos { background: var(--pos-bg); color: var(--pos); }
 .selo.neg { background: var(--neg-bg); color: var(--neg); }
+
+.dica-valor { display: inline-flex; cursor: help; border-radius: 99px; outline-offset: 2px; }
+.dica-valor-pop {
+  position: fixed; transform: translateX(-50%); z-index: 50; pointer-events: none;
+  display: grid; gap: 8px; justify-items: start; width: max-content; max-width: 280px; text-align: left;
+  background: var(--surface); border: 1px solid var(--line-forte); border-radius: 10px; box-shadow: var(--sombra);
+  padding: 10px 14px; font-size: 13px; font-weight: 500; color: var(--ink); white-space: normal;
+}
+.dica-valor-pop.acima { transform: translate(-50%, -100%); }
+.dica-valor-chip { border: 1px solid currentColor; border-radius: 6px; padding: 3px 8px; font-weight: 600; }
 
 .grade-2 { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(340px, 1fr); gap: 20px; }
 .painel { padding: 0 0 4px; }
@@ -497,6 +522,26 @@ h3.sub { font-size: 13px; color: var(--mute); text-transform: uppercase; letter-
 .faixa-hoje dl div { display: grid; gap: 2px; cursor: help; }
 .faixa-hoje dt { font-size: 12px; color: var(--mute); }
 .faixa-hoje dd { margin: 0; font-weight: 600; font-size: 15px; }
+.faixa-hoje dl .destaque dt { color: var(--primary); font-weight: 600; }
+.faixa-hoje dl .destaque dd { font-size: 18px; }
+.faixa-hoje-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.alternar { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mute); cursor: pointer; }
+.alternar input { accent-color: var(--primary); margin: 0; }
+
+.saldo-flutuante {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40; display: flex; align-items: center; gap: 2px;
+  background: var(--surface); border: 1px solid var(--line-forte); border-radius: 12px;
+  box-shadow: var(--sombra), inset 3px 0 0 var(--primary); padding: 4px 4px 4px 0; animation: surgir .15s ease-out;
+}
+.saldo-flutuante-corpo {
+  display: grid; justify-items: start; gap: 1px; padding: 6px 12px 6px 16px; background: none; border: 0; color: var(--ink);
+  font: inherit; cursor: pointer; text-align: left; min-height: 0;
+}
+.saldo-flutuante-corpo > .mudo:first-child { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.saldo-flutuante-corpo .forte { font-size: 18px; }
+.saldo-flutuante-corpo .pequeno { font-size: 12px; }
+@keyframes surgir { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 600px) { .saldo-flutuante { right: 12px; bottom: 12px; } }
 .tabela tr.marco-hoje td {
   padding: 6px 12px; background: color-mix(in srgb, var(--primary) 9%, transparent);
   border-top: 2px solid var(--primary); border-bottom: 0; font-size: 12.5px;
@@ -653,3 +698,69 @@ h3.sub { font-size: 13px; color: var(--mute); text-transform: uppercase; letter-
 .consolidacao.sem-donut { grid-template-columns: 1fr !important; }
 .tabela-mensal { font-size: 13px; }
 @media (max-width: 1100px) { .grade-classes { grid-template-columns: 1fr; } }
+
+/* --- Planejamento: dias sem lançamento --- */
+.tabela tr.dia-vazio td { padding-top: 6px; padding-bottom: 6px; font-size: 12.5px; color: var(--mute); }
+.tabela tr.dia-vazio td.data strong { color: var(--mute); font-weight: 500; }
+.tabela tr.dia-vazio.hoje td { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+.dia-toggle-espaco { display: inline-block; width: 24px; vertical-align: middle; }
+
+/* --- Previsões --- */
+.tabela tr.linha-ano td { font-size: 13.5px; }
+.tabela tr.linha-ano strong { font-size: 15px; }
+.tabela tr.linha-clicavel { cursor: pointer; }
+.tabela tr.linha-clicavel:hover td { background: var(--surface-2); }
+.tabela tr.linha-clicavel td.data a { color: var(--ink); text-decoration: none; font-weight: 500; }
+.tabela tr.linha-clicavel td.data a:hover { color: var(--primary); }
+.kpis + .alerta { margin-bottom: 20px; }
+.chip.projecao { margin-left: 6px; font-size: 11px; padding: 0 6px; border: 1px dashed var(--line-forte); background: transparent; color: var(--mute); vertical-align: 1px; }
+.tabela tr:has(.chip.projecao) .valor { opacity: .8; }
+
+/* Aporte/resgate: transferência entre conta e carteira, não é receita nem despesa */
+.transferencia { display: inline-grid; justify-items: end; line-height: 1.2; }
+.transferencia .valor, .transferencia .valor.neg { color: var(--s2); }
+.transferencia small { font-size: 11px; color: var(--mute); }
+button.fantasma.ligado { color: var(--ink); border-color: var(--s2); }
+
+/* --- Planejamento: resumo do mês em forma de conta --- */
+.resumo-mes { padding: 18px 24px; display: grid; gap: 10px; }
+.resumo-conta { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
+.resumo-conta .rc { display: grid; gap: 2px; }
+.resumo-conta .rotulo { font-size: 12px; color: var(--mute); font-weight: 500; }
+.resumo-conta .valor { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.resumo-conta .valor.pos { color: var(--pos); } .resumo-conta .valor.neg { color: var(--neg); }
+.resumo-conta .valor.carteira { color: var(--s2); }
+.resumo-conta .op { font-size: 20px; color: var(--fraco); padding-bottom: 1px; }
+.resumo-conta .rc.final { padding-left: 18px; border-left: 2px solid var(--primary); }
+.resumo-conta .rc.final .rotulo { color: var(--primary); font-weight: 600; }
+.resumo-conta .rc.final .valor { font-size: 28px; }
+.resumo-nota { font-size: 13px; color: var(--mute); margin: 0; }
+.resumo-nota .valor { font-weight: 500; }
+
+/* --- Planejamento: extrato mais limpo --- */
+.faixa-hoje { padding: 10px 20px; gap: 8px 28px; }
+.faixa-hoje dl { margin: 0; }
+.faixa-hoje > .alternar { margin-left: auto; }
+.col-check { width: 1%; padding-right: 0 !important; }
+button.check {
+  width: 22px; min-height: 22px; height: 22px; padding: 0; border-radius: 50%; gap: 0;
+  border: 1.5px solid var(--warn); background: transparent; color: var(--primary-ink);
+}
+button.check:hover:not(:disabled) { background: color-mix(in srgb, var(--warn) 18%, transparent); border-color: var(--warn); }
+button.check.realizado { background: var(--pos); border-color: var(--pos); }
+button.check.realizado:hover:not(:disabled) { background: var(--pos); filter: brightness(.9); border-color: var(--pos); }
+.tabela td.data { width: 1%; padding-right: 4px; }
+.tabela tr.item-dia td:first-child { border-left: 0; }
+.tabela tr.item-dia td { padding-top: 10px; padding-bottom: 10px; }
+.tabela tr.item-dia td.col-check { box-shadow: inset 2px 0 0 var(--line-forte); padding-left: 24px; }
+.tabela tr.cabeca-dia td { padding-top: 11px; padding-bottom: 11px; }
+.dia-titulo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.dia-titulo .resumo-dia { margin-left: 10px; }
+.tabela tr.cabeca-dia .col-saldo .valor { font-size: 15px; }
+.tabela tr.cabeca-dia .resultado-dia .valor { font-weight: 500; font-size: 13px; }
+.tabela tr.fechamento td, .tabela tr.fechamento:hover td {
+  background: var(--surface-2); border-top: 2px solid var(--primary); font-weight: 600; font-size: 14px; padding-top: 14px; padding-bottom: 14px;
+}
+.tabela tr.fechamento .valor { font-size: 18px; }
+.tabela tr.dia-vazio td { background: transparent; }
+.tabela tr.dia-vazio td:first-child { padding-left: 24px; }

@@ -4,15 +4,21 @@ import type { Carteira, Sessao } from './domain/schema';
 import { LoginView } from './features/auth/LoginView';
 import { CarteiraView } from './features/carteira/CarteiraView';
 import { abas, type Aba } from './features/carteira/comum';
+import { lerRotaPlanejamento, type AbaPlanejamento } from './features/planejamento/AbasPlanejamento';
 import { PlanejamentoView } from './features/planejamento/PlanejamentoView';
+import { PrevisoesView } from './features/planejamento/PrevisoesView';
+import { RecorrenciasView } from './features/planejamento/RecorrenciasView';
 import { Shell, type Modulo } from './features/shell/Shell';
 import { usePreferencia } from './ui/preferencias';
 
-type Rota = { modulo: Modulo; aba: Aba };
+type Rota = { modulo: Modulo; aba: Aba; plan: AbaPlanejamento; mes?: string };
 const lerRota = (): Rota => {
-  const [, mod, aba] = location.hash.split('/');
-  if (mod !== 'carteira') return { modulo: 'planejamento', aba: 'resumo' };
-  return { modulo: 'carteira', aba: abas.some((a) => a.id === aba) ? (aba as Aba) : 'resumo' };
+  const [, mod, aba, ...resto] = location.hash.split('/');
+  if (mod !== 'carteira') {
+    const p = lerRotaPlanejamento([aba, ...resto]);
+    return { modulo: 'planejamento', aba: 'resumo', plan: p.aba, mes: p.mes };
+  }
+  return { modulo: 'carteira', aba: abas.some((a) => a.id === aba) ? (aba as Aba) : 'resumo', plan: 'mes' };
 };
 
 export function App() {
@@ -47,14 +53,20 @@ export function App() {
     if (sessao) void recarregar();
   }, [sessao, recarregar]);
 
-  const executar = async (acao: () => Promise<unknown>) => {
+  /**
+   * Executa uma alteração na API e recarrega a carteira. Com `otimista`, a tela já mostra
+   * o resultado esperado antes da resposta; se a API falhar, o recarregamento desfaz.
+   */
+  const executar = async (acao: () => Promise<unknown>, otimista?: (c: Carteira) => Carteira) => {
+    setErro(null);
+    if (otimista) setCarteira((c) => (c ? otimista(c) : c));
     try {
-      setErro(null);
       await acao();
       await recarregar();
       return true;
     } catch (e) {
       falhou(e);
+      if (otimista) await recarregar();
       return false;
     }
   };
@@ -75,8 +87,12 @@ export function App() {
         !erro && <div className="carregando" aria-busy="true"><span className="spinner" />Carregando carteira…</div>
       ) : modulo === 'carteira' ? (
         <CarteiraView carteira={carteira} aba={rota.aba} executar={executar} />
+      ) : rota.plan === 'contas-fixas' ? (
+        <RecorrenciasView carteira={carteira} executar={executar} />
+      ) : rota.plan === 'previsoes' ? (
+        <PrevisoesView carteira={carteira} />
       ) : (
-        <PlanejamentoView carteira={carteira} executar={executar} />
+        <PlanejamentoView carteira={carteira} executar={executar} mesInicial={rota.mes} />
       )}
     </Shell>
   );
