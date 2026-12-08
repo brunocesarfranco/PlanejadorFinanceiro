@@ -42,7 +42,7 @@ export function Analise({ carteira, resumo, executar }: CtxCarteira) {
     <>
       <div className="kpis">
         <Kpi icone="pizza" titulo="Maior posição" rodape={maior ? <span className="mudo">{formatarPct(maior.atual / resumo.atual)} da carteira</span> : undefined}>
-          <span>{maior?.inv.nome ?? '—'}</span>
+          <span className="kpi-texto" title={maior?.inv.nome}>{maior?.inv.nome ?? '—'}</span>
         </Kpi>
         <Kpi icone="grafico" titulo="Concentração (top 5)" ajuda="Peso das 5 maiores posições no patrimônio.">
           <span className="num">{resumo.atual ? formatarPct(top5 / resumo.atual) : '—'}</span>

@@ -77,7 +77,7 @@ export function Resumo(ctx: CtxCarteira) {
         <Painel id="resumo-evolucao" titulo="Evolução do patrimônio" className="largo"
           acoes={<><SeletorPeriodo valor={periodo} onMudar={setPeriodo} /><SeletorTipo valor={tipo} tipos={tipos} onMudar={setTipo} /></>}>
           <div className="painel-corpo">
-            {d ? <EvolucaoPatrimonio d={d} periodo={periodo} tipo={tipo} altura={300} /> : <Carregando />}
+            {d ? <EvolucaoPatrimonio d={d} periodo={periodo} tipo={tipo} altura={300} preencher /> : <Carregando />}
           </div>
         </Painel>
         <Painel id="resumo-alocacao" titulo="Ativos na carteira">
@@ -99,7 +99,7 @@ export function Resumo(ctx: CtxCarteira) {
           <div className="painel-corpo">
             {d ? (
               <>
-                <GraficoRentabilidade d={d} periodo="inicio" altura={260} compacto />
+                <GraficoRentabilidade d={d} periodo="inicio" altura={260} compacto preencher />
                 {cdiTotal !== undefined && <p className="nota sem-recuo">Desde o início: carteira {formatarPct(d.carteira.total, true)} · CDI {formatarPct(cdiTotal, true)} · {versus(d.carteira.total, cdiTotal)}</p>}
               </>
             ) : <Carregando />}

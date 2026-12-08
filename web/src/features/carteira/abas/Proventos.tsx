@@ -152,7 +152,7 @@ export function Proventos({ carteira, resumo, ref, novoProvento, editarProvento,
           }>
           <div className="painel-corpo">
             <div className="legenda-linha centro">{series.map((s) => <span key={s.chave}><i style={{ background: s.cor }} />{s.nome}</span>)}</div>
-            <BarChart series={series} barras={barras} eixo={formatarCompacto} valor={formatarReais} altura={320} />
+            <BarChart series={series} barras={barras} eixo={formatarCompacto} valor={formatarReais} altura={320} preencher />
           </div>
         </Painel>
 

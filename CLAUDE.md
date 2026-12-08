@@ -10,6 +10,7 @@ Organizador financeiro pessoal. Substitui o controle mensal no Notion. Produto *
 
 ## Comandos (em `web/`)
 - `npm run dev`: app em http://localhost:5173
+- `npm run demo` + `npm run dev:demo`: dados 100% fictícios em `data/demo.json` (app em http://localhost:5174); nunca toca em `financas.json`. Os prints do README (`docs/img/`) saem dele: nunca usar dados reais em prints, testes ou docs
 - `npm test`: testes do domínio
 - `npm run typecheck`
 - `npm run importar -- --force`: regera `data/financas.json` a partir do Notion (apaga edições feitas no app)
@@ -64,6 +65,13 @@ Multiusuário (futuro): cada usuário terá suas carteiras; rotas ganham escopo 
 - `src/ui/`: componentes sem regra de negócio: ícones, cards/KPIs, modal, gráficos SVG próprios (`BarChart`, `Donut`; sem lib de gráficos).
 - Visual: tema escuro padrão + claro (`data-theme`), modo privado (classe `.valor` borra valores). Cores de série `--s1..--s6` em `styles.css` vêm de paleta validada para daltonismo; cor segue o tipo de investimento, nunca a posição.
 - `scripts/importar-notion.ts`: importação única do histórico do Notion. Contém dados pessoais: **fora do git**.
+
+## Ferramentas do Claude (`.claude/`)
+Existem para gastar menos contexto. Comandos a partir da raiz do repositório.
+- **Não leia inteiro**: `data/*.json` (dados reais, 50 a 110 KB cada), `web/package-lock.json` e `web/src/styles.css`. Use os mapas gerados do código: `node .claude/scripts/mapa.mjs dominio [módulo…|schema]`, `… ui`, `… css [termo]`, `… dados`.
+- **Conferir**: `node .claude/scripts/checar.mjs [filtro]` (typecheck + testes com saída curta) no lugar de `npm test` e `npm run typecheck`; antes de commit, `node .claude/scripts/privacidade.mjs` (dado real em arquivo publicável).
+- **Na tela**: sempre `npm run dev:demo` (5174); a 5173 grava nos dados reais. Print ou medida sem navegador na sessão: `node .claude/scripts/tela.mjs <rota> [--inteira|--so <seletor>|--js <expr>]`.
+- **Skills** (`.claude/skills/`): `nova-funcionalidade`, `ui-padroes`, `dominio`, `rodar-app`, `dados`. **Agents** (`.claude/agents/`): `construtor` (executa o que já está decidido) e `revisor` (parecer antes de commit), ambos em modelo mais barato.
 
 ## Roadmap
 1. ✅ Setup, domínio, dev-api, importação, tela do mês com CRUD
