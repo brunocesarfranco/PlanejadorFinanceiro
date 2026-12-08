@@ -10,6 +10,7 @@ Organizador financeiro pessoal. Substitui o controle mensal no Notion. Produto *
 
 ## Comandos (em `web/`)
 - `npm run dev`: app em http://localhost:5173
+- `npm run demo` + `npm run dev:demo`: dados 100% fictícios em `data/demo.json` (app em http://localhost:5174); nunca toca em `financas.json`. Os prints do README (`docs/img/`) saem dele: nunca usar dados reais em prints, testes ou docs
 - `npm test`: testes do domínio
 - `npm run typecheck`
 - `npm run importar -- --force`: regera `data/financas.json` a partir do Notion (apaga edições feitas no app)
@@ -20,7 +21,7 @@ Organizador financeiro pessoal. Substitui o controle mensal no Notion. Produto *
 - **Saldo nunca é persistido**: calculado em `src/domain/saldo.ts` a partir de `saldoInicial` + lançamentos ordenados por data (empate mantém ordem do array).
 - Investimento: lançamento com `investimentoId` e valor negativo sai do caixa e soma em `saldoBaseCentavos` do investimento.
 - **Aporte/resgate não é receita nem despesa** (`ehInvestimento`: `investimentoId` ou categoria investimento): fica fora de `entradas`/`saidas` e vai em `aportes` (Mes e Dia); resultado do mês = entradas + saídas; fechamento = abertura + resultado + aportes. Na tela aparece na cor da carteira com "→ carteira", nunca como despesa. Gráficos de saldo têm botão para empilhar a carteira sobre o saldo em conta (preferência `grafico.comCarteira`).
-- Contas fixas com a mesma fonte (ex.: dois pagamentos "Salário Valid") são casadas com avulsos pelo valor igual e depois pelo dia mais próximo; cada avulso cobre uma conta só.
+- Contas fixas com a mesma fonte (ex.: dois pagamentos "Salário Empresa") são casadas com avulsos pelo valor igual e depois pelo dia mais próximo; cada avulso cobre uma conta só.
 - `status`: `previsto` | `realizado`.
 - **Saldo em conta** (`saldoEmConta`): saldo inicial + todos os realizados (inclusive data futura paga antes). Divergência com o banco é corrigida com um lançamento realizado "Ajuste de saldo" (botão Ajustar), nunca mexendo no `saldoInicial`.
 - **Contas fixas** (`carteira.recorrencias`, `src/domain/recorrencias.ts`): dia de vencimento + valor **obrigatório** (conta de valor variável, como fatura/energia/água, não é conta fixa: fica como lançamento comum) + `inicio`/`fim` (AAAA-MM; `fim` = parcelas). Geram lançamentos previstos com `recorrenciaId` do mês atual até 12 meses à frente. Sem lançamento ligado no mês, adota o avulso de mesma fonte (sem acento/caixa) antes de criar. Salvar a conta padroniza os previstos ligados (data, fonte, categoria, valor); realizados nunca mudam. Excluir pode apagar os previstos futuros ou só desligá-los (`?manterLancamentos=1`). Dia > fim do mês = último dia.
@@ -64,6 +65,13 @@ Multiusuário (futuro): cada usuário terá suas carteiras; rotas ganham escopo 
 - `src/ui/`: componentes sem regra de negócio: ícones, cards/KPIs, modal, gráficos SVG próprios (`BarChart`, `Donut`; sem lib de gráficos).
 - Visual: tema escuro padrão + claro (`data-theme`), modo privado (classe `.valor` borra valores). Cores de série `--s1..--s6` em `styles.css` vêm de paleta validada para daltonismo; cor segue o tipo de investimento, nunca a posição.
 - `scripts/importar-notion.ts`: importação única do histórico do Notion. Contém dados pessoais: **fora do git**.
+
+## Ferramentas do Claude (`.claude/`)
+Existem para gastar menos contexto. Comandos a partir da raiz do repositório.
+- **Não leia inteiro**: `data/*.json` (dados reais, 50 a 110 KB cada), `web/package-lock.json` e `web/src/styles.css`. Use os mapas gerados do código: `node .claude/scripts/mapa.mjs dominio [módulo…|schema]`, `… ui`, `… css [termo]`, `… dados`.
+- **Conferir**: `node .claude/scripts/checar.mjs [filtro]` (typecheck + testes com saída curta) no lugar de `npm test` e `npm run typecheck`; antes de commit, `node .claude/scripts/privacidade.mjs` (dado real em arquivo publicável).
+- **Na tela**: sempre `npm run dev:demo` (5174); a 5173 grava nos dados reais. Print ou medida sem navegador na sessão: `node .claude/scripts/tela.mjs <rota> [--inteira|--so <seletor>|--js <expr>]`.
+- **Skills** (`.claude/skills/`): `nova-funcionalidade`, `ui-padroes`, `dominio`, `rodar-app`, `dados`. **Agents** (`.claude/agents/`): `construtor` (executa o que já está decidido) e `revisor` (parecer antes de commit), ambos em modelo mais barato.
 
 ## Roadmap
 1. ✅ Setup, domínio, dev-api, importação, tela do mês com CRUD

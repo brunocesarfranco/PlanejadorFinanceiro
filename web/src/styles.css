@@ -265,7 +265,8 @@ select, input[type='search'] {
 .trilho span { display: block; height: 100%; border-radius: 99px; background: var(--s1); }
 
 /* ---------- Tabelas ---------- */
-.scroll { overflow-x: auto; }
+/* `relative`: sem ele, um elemento absoluto da tabela (como o rótulo `.sr`) escapa da rolagem e alarga a página. */
+.scroll { overflow-x: auto; position: relative; }
 .tabela { width: 100%; border-collapse: collapse; }
 .tabela th {
   text-align: left; font-size: 12px; font-weight: 600; color: var(--mute); text-transform: uppercase; letter-spacing: .04em;
@@ -626,6 +627,12 @@ h3.sub { font-size: 13px; color: var(--mute); text-transform: uppercase; letter-
 .destaque { padding: 18px 22px; display: grid; gap: 8px; justify-items: start; }
 .destaque-rotulo { display: inline-flex; align-items: center; gap: 8px; color: var(--mute); font-size: 13px; }
 .destaque strong { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.destaque-par { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; }
+.destaque-par > div { display: grid; gap: 6px; justify-items: start; font-size: 13px; }
+.destaque-botoes { display: flex; gap: 8px; width: 100%; justify-content: space-between; }
+.destaque-botoes .pos { color: var(--pos); }
+.destaque-botoes .neg { color: var(--neg); }
+.destaque > button.fantasma { width: 100%; }
 .trilho-duplo { width: 100%; height: 6px; border-radius: 99px; background: var(--neg-bg); overflow: hidden; }
 .trilho-duplo span { display: block; height: 100%; background: var(--pos); border-radius: 99px; }
 
@@ -678,7 +685,7 @@ h3.sub { font-size: 13px; color: var(--mute); text-transform: uppercase; letter-
 
 @media (max-width: 1100px) {
   .grade-lateral { grid-template-columns: 1fr; }
-  .pilha { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .pilha:has(> .cartao-periodo) { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   .consolidacao { grid-template-columns: 1fr; justify-items: center; }
   .consolidacao .lista-barras { width: 100%; }
 }
@@ -764,3 +771,65 @@ button.check.realizado:hover:not(:disabled) { background: var(--pos); filter: br
 .tabela tr.fechamento .valor { font-size: 18px; }
 .tabela tr.dia-vazio td { background: transparent; }
 .tabela tr.dia-vazio td:first-child { padding-left: 24px; }
+
+/* --- Tabelas: ordenar pelo cabeçalho --- */
+.tabela th.ordenavel { position: relative; }
+button.ordenar {
+  min-height: 0; padding: 0; gap: 0; border: 0; border-radius: 4px; background: none;
+  color: inherit; font-weight: inherit; text-transform: inherit; letter-spacing: inherit; line-height: inherit;
+}
+button.ordenar:hover:not(:disabled) { background: none; color: var(--ink); }
+button.ordenar.ativa { color: var(--ink); }
+button.ordenar::after { content: ''; position: absolute; inset: 0; } /* o cabeçalho inteiro é clicável */
+.ordenar-rotulo { position: relative; }
+/* A seta fica fora do fluxo, no respiro entre colunas: trocar de coluna não mexe na largura da tabela. */
+.ordenar-rotulo svg { position: absolute; top: 50%; left: calc(100% + 3px); transform: translateY(-50%); opacity: 0; transition: opacity .15s; }
+.tabela th.dir .ordenar-rotulo svg { left: auto; right: calc(100% + 3px); }
+button.ordenar:hover .ordenar-rotulo svg, button.ordenar:focus-visible .ordenar-rotulo svg { opacity: .55; }
+button.ordenar.ativa .ordenar-rotulo svg { opacity: 1; color: var(--primary); }
+
+/* --- Gráfico que ocupa a altura que sobra no painel --- */
+/* Lado a lado na .grade-2, os dois painéis ficam com a altura do maior. Com `preencher`, o gráfico cresce no lugar
+   de deixar um vazio embaixo. O SVG sai do fluxo para a altura medida nunca empurrar o painel de volta. */
+.painel:has(> .grafico.preencher, > .painel-corpo > .grafico.preencher) { display: flex; flex-direction: column; }
+.painel-corpo:has(> .grafico.preencher) { flex: 1 1 auto; display: flex; flex-direction: column; }
+.grafico.preencher { flex: 1 1 auto; display: flex; flex-direction: column; }
+.grafico.preencher > .grafico-area { flex: 1 1 auto; position: relative; max-height: 720px; } /* teto: vizinho muito alto não vira gráfico desproporcional */
+.grafico.preencher > .grafico-area > svg { position: absolute; left: 0; top: 0; }
+
+/* Pilha com gráfico que preenche (Proventos): acompanha a altura da lateral, e quem cresce é o painel do gráfico. */
+.grade-lateral > .pilha:has(.grafico.preencher) { align-self: stretch; grid-template-rows: 1fr; grid-auto-rows: auto; }
+
+/* --- KPIs: texto no lugar do número e sparkline que encolhe --- */
+/* Nome de ativo é comprido: menor e em até duas linhas, para não esticar a fileira inteira de cartões. */
+.kpi-valor:has(> .kpi-texto) { min-height: 39px; }
+.kpi-texto {
+  font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.kpi-sparks .sparkline { max-width: 100%; height: auto; }
+/* As duas colunas (12 meses e total) usam as mesmas três linhas: rótulo, linha e selo ficam alinhados mesmo quando um rótulo quebra. */
+.kpi-sparks { grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 6px 16px; justify-items: start; }
+.kpi-sparks > div { display: contents; }
+.kpi-mini-rotulo { align-self: end; }
+
+/* --- Responsivo: ajustes --- */
+/* Notebook: respiro lateral menor nas células, para as tabelas largas caberem sem rolagem própria. */
+@media (min-width: 601px) and (max-width: 1360px) {
+  .tabela th, .tabela td { padding-left: 12px; padding-right: 12px; }
+  .tabela-ativos th, .tabela-ativos td { padding-left: 9px; padding-right: 9px; }
+  .tabela-ativos td:first-child, .tabela-ativos th:first-child { padding-left: 16px; }
+  .tabela-mensal th, .tabela-mensal td { padding-left: 10px; padding-right: 10px; }
+}
+/* Celular: as regras de .grade-classes (acima) venciam as de tela pequena e a rosca ficava ao lado da lista, alargando a página. */
+@media (max-width: 860px) {
+  .grade-classes .consolidacao { grid-template-columns: 1fr; justify-items: center; }
+  .grade-classes .consolidacao .lista-barras { width: 100%; }
+  .grade-classes .lista-barras li { grid-template-columns: 1fr auto auto; }
+}
+
+/* --- Tabela longa com cabeçalho fixo (Previsões › Mês a mês) --- */
+/* A rolagem horizontal da .scroll prende o `sticky` dentro dela; por isso a tabela rola por dentro, na altura da janela
+   menos a barra do topo (109 px), e o cabeçalho fica preso no alto dela. */
+.scroll.cabecalho-fixo { max-height: max(320px, calc(100vh - 140px)); overflow: auto; overscroll-behavior: contain; }
+.scroll.cabecalho-fixo .tabela thead th { position: sticky; top: 0; z-index: 2; box-shadow: inset 0 -1px 0 var(--line); }

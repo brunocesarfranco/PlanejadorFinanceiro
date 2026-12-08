@@ -69,20 +69,20 @@ describe('mesesComProjecao + prever', () => {
 
 describe('duas contas fixas com a mesma fonte', () => {
   it('cada avulso cobre uma conta só; a outra é projetada', () => {
-    const recs = [rec({ id: 'a', fonte: 'Salário Valid', valorCentavos: 422800, dia: 15 }), rec({ id: 'b', fonte: 'Salário Valid', valorCentavos: 183346, dia: 30 })];
-    const ps = lancamentosProjetados(carteira([l('2027-12-30', 'Salário Valid', 183346)], recs), '2026-12', '2028-01');
-    expect(ps.map((x) => [x.data, x.valorCentavos])).toEqual([['2027-12-15', 422800], ['2028-01-15', 422800], ['2028-01-30', 183346]]);
+    const recs = [rec({ id: 'a', fonte: 'Salário Empresa', valorCentavos: 450000, dia: 15 }), rec({ id: 'b', fonte: 'Salário Empresa', valorCentavos: 180000, dia: 30 })];
+    const ps = lancamentosProjetados(carteira([l('2027-12-30', 'Salário Empresa', 180000)], recs), '2026-12', '2028-01');
+    expect(ps.map((x) => [x.data, x.valorCentavos])).toEqual([['2027-12-15', 450000], ['2028-01-15', 450000], ['2028-01-30', 180000]]);
   });
 });
 
 describe('aportes fora de entradas/saídas', () => {
   it('aporte não é saída nem resgate é entrada, mas mexem no caixa', () => {
     const c = carteira([
-      l('2026-12-05', 'Salário ECS', 1100000, { categoria: 'receita' }),
-      l('2026-12-16', 'Aporte', -1100000, { investimentoId: 'i' }),
+      l('2026-12-05', 'Salário Freela', 800000, { categoria: 'receita' }),
+      l('2026-12-16', 'Aporte', -800000, { investimentoId: 'i' }),
       l('2026-12-20', 'Mercado', -50000),
     ]);
     const [dez] = mesesComProjecao(c, '2026-12');
-    expect([dez.entradas, dez.saidas, dez.aportes, dez.fechamento]).toEqual([1100000, -50000, -1100000, 10000 - 50000]);
+    expect([dez.entradas, dez.saidas, dez.aportes, dez.fechamento]).toEqual([800000, -50000, -800000, 10000 - 50000]);
   });
 });

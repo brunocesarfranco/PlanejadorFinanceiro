@@ -26,7 +26,7 @@ export function lancamentosProjetados(c: Carteira, mesAtual: string, ate: string
   for (let mes = depoisDoGerado; mes <= ate; mes = proximoMes(mes)) {
     const doMes = c.lancamentos.filter((l) => l.data.startsWith(mes));
     const pendentes = c.recorrencias.filter((r) => r.inicio <= mes && (!r.fim || mes <= r.fim) && !doMes.some((l) => l.recorrenciaId === r.id));
-    // Cada avulso de mesma fonte cobre uma conta só, a mais compatível (ex.: dois "Salário Valid").
+    // Cada avulso de mesma fonte cobre uma conta só, a mais compatível (ex.: dois "Salário Empresa").
     const pares = pendentes.flatMap((r) =>
       doMes.filter((l) => !l.recorrenciaId && normalizar(l.fonte) === normalizar(r.fonte)).map((l) => ({ r, l, nota: notaAvulso(l, r) })));
     const cobertas = new Set<string>();

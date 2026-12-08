@@ -94,14 +94,14 @@ describe('mercado', () => {
   const cot = (preco: number) => ({ preco, variacaoDia: null, atualizadoEm: '2026-12-04T18:00:00Z', fonte: 'teste' });
 
   it('valor atual = quantidade × cotação; taxas entram no preço médio', () => {
-    const c = carteira([inv({ nome: 'itub3', tipo: 'acoes', saldoBaseCentavos: 0 })], [], [op('2025-12-10', 'compra', 25011, 7, 'a', 9)]);
+    const c = carteira([inv({ nome: 'itub3', tipo: 'acoes', saldoBaseCentavos: 0 })], [], [op('2025-12-10', 'compra', 24991, 7, 'a', 9)]);
     const p = resumirCarteira(c, '2026-12-04', { cotacoes: { ITUB3: cot(45.33) } }).posicoes[0];
     expect(p.fonte).toBe('cotacao');
-    expect(p.aplicado).toBe(25020);
-    expect(p.precoMedio).toBeCloseTo(25020 / 7);
+    expect(p.aplicado).toBe(25000);
+    expect(p.precoMedio).toBeCloseTo(25000 / 7);
     expect(p.atual).toBe(31731);
-    expect(p.variacao).toBeCloseTo(4533 / (25020 / 7) - 1);
-    expect(p.rentabilidade).toBeCloseTo((31731 - 25020) / 25020);
+    expect(p.variacao).toBeCloseTo(4533 / (25000 / 7) - 1);
+    expect(p.rentabilidade).toBeCloseTo((31731 - 25000) / 25000);
   });
 
   it('pós-fixado rende o % do CDI a cada dia útil, com resgates nas datas', () => {

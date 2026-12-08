@@ -65,7 +65,12 @@ export function PrevisoesView({ carteira }: { carteira: Carteira }) {
           <Valor v={carteiraHoje} />
         </Kpi>
         <Kpi icone="moedas" titulo={`Patrimônio em ${ultimo ? nomeMes(ultimo.mes) : '—'}`} ajuda="Caixa + carteira no fim do último mês do período."
-          rodape={ultimo && <>caixa <Valor v={ultimo.fechamento} /> · carteira <Valor v={ultimo.carteira} /></>}>
+          rodape={ultimo && (
+            <div className="kpi-colunas">
+              <div className="kpi-par"><span>Caixa</span><Valor v={ultimo.fechamento} /></div>
+              <div className="kpi-par"><span>Carteira</span><Valor v={ultimo.carteira} /></div>
+            </div>
+          )}>
           {ultimo ? <Valor v={ultimo.patrimonio} /> : <span className="mudo">—</span>}
         </Kpi>
         <Kpi icone="desce" titulo="Menor caixa previsto" ajuda="O mês mais apertado do período: bom para antecipar falta de caixa."
@@ -104,7 +109,7 @@ export function PrevisoesView({ carteira }: { carteira: Carteira }) {
       </Painel>
 
       <Painel id="prev-tabela" titulo={<>Mês a mês <span className="contagem">{meses.length}</span></>}>
-        <div className="scroll">
+        <div className="scroll cabecalho-fixo">
           <table className="tabela">
             <thead>
               <tr>

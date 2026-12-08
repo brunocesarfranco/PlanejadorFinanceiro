@@ -282,7 +282,7 @@ export function PlanejamentoView({ carteira, executar, mesInicial }: Props) {
         >
           {verTabela
             ? <TabelaBarras series={seriesDoGrafico(comCarteiraNoGrafico)} barras={barras} valor={formatarReais} />
-            : <BarChart series={seriesDoGrafico(comCarteiraNoGrafico)} barras={barras} eixo={formatarCompacto} valor={formatarReais} onSelecionar={selecionarBarra} rotuloTotal="Patrimônio" />}
+            : <BarChart series={seriesDoGrafico(comCarteiraNoGrafico)} barras={barras} eixo={formatarCompacto} valor={formatarReais} onSelecionar={selecionarBarra} rotuloTotal="Patrimônio" preencher />}
           <p className="nota">
             {escala === 'mensal' ? `Saldo em conta no fim de cada mês${comCarteiraNoGrafico ? ' + carteira de investimentos (valor de hoje + aportes previstos)' : ''}. Clique em um mês para abrir seus lançamentos.` : `Saldo no fim de cada dia de ${nomeMesLongo(mes.mes)}. Clique em um dia para vê-lo na tabela.`}
           </p>

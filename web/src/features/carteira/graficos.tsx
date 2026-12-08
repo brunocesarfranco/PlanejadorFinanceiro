@@ -41,7 +41,7 @@ export function inicioPeriodo(p: Periodo, ref: string): string | null {
 }
 
 /** Barras empilhadas: valor aplicado + ganho de capital no fim de cada mês. */
-export function EvolucaoPatrimonio({ d, periodo, tipo, altura, tabela }: { d: Desempenho; periodo: Periodo; tipo: TipoInvestimento | ''; altura?: number; tabela?: boolean }) {
+export function EvolucaoPatrimonio({ d, periodo, tipo, altura, preencher, tabela }: { d: Desempenho; periodo: Periodo; tipo: TipoInvestimento | ''; altura?: number; preencher?: boolean; tabela?: boolean }) {
   const desde = inicioPeriodo(periodo, d.rastro.dias.at(-1) ?? '')?.slice(0, 7);
   const pontos = d.patrimonio.filter((p) => !desde || p.mes > desde);
   const series: Serie[] = [
@@ -58,13 +58,13 @@ export function EvolucaoPatrimonio({ d, periodo, tipo, altura, tabela }: { d: De
     : (
       <>
         <div className="legenda-linha centro">{series.map((s) => <span key={s.chave}><i style={{ background: s.cor }} />{s.nome}</span>)}</div>
-        <BarChart series={series} barras={barras} eixo={formatarCompacto} valor={formatarReais} rotuloTotal="Patrimônio" altura={altura} />
+        <BarChart series={series} barras={barras} eixo={formatarCompacto} valor={formatarReais} rotuloTotal="Patrimônio" altura={altura} preencher={preencher} />
       </>
     );
 }
 
 /** Rentabilidade acumulada da carteira (ou de um tipo) contra CDI, IPCA, IBOV e IVVB11, rebaseada no início do período. */
-export function GraficoRentabilidade({ d, periodo, tipo = '', altura, compacto }: { d: Desempenho; periodo: Periodo; tipo?: TipoInvestimento | ''; altura?: number; compacto?: boolean }) {
+export function GraficoRentabilidade({ d, periodo, tipo = '', altura, preencher, compacto }: { d: Desempenho; periodo: Periodo; tipo?: TipoInvestimento | ''; altura?: number; preencher?: boolean; compacto?: boolean }) {
   const [ocultasLista, setOcultas] = usePreferencia<string[]>('carteira.indicesOcultos', ['IPCA', 'IBOV', 'IVVB11']);
   const ocultas = new Set(ocultasLista);
   const { dias } = d.rastro;
@@ -90,6 +90,7 @@ export function GraficoRentabilidade({ d, periodo, tipo = '', altura, compacto }
       eixo={(v) => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}
       valor={fmt}
       altura={altura}
+      preencher={preencher}
       ocultas={ocultas}
       onAlternar={(k) => k !== 'Carteira' && setOcultas(ocultas.has(k) ? ocultasLista.filter((x) => x !== k) : [...ocultasLista, k])}
     />

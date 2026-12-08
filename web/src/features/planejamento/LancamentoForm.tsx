@@ -43,7 +43,7 @@ export function LancamentoForm({ inicial, investimentos, onSalvar, onCancelar }:
       </fieldset>
       <label className="campo">Valor (R$)<input id="f-valor" inputMode="decimal" autoFocus value={f.valor} onChange={(e) => set('valor', e.target.value)} placeholder="Vazio = a definir" /></label>
       <label className="campo">Data<input id="f-data" type="date" required value={f.data} onChange={(e) => set('data', e.target.value)} /></label>
-      <label className="campo">Fonte<input id="f-fonte" required maxLength={80} value={f.fonte} onChange={(e) => set('fonte', e.target.value)} placeholder="Ex.: Aluguel Casa" /></label>
+      <label className="campo">Fonte<input id="f-fonte" required maxLength={80} value={f.fonte} onChange={(e) => set('fonte', e.target.value)} placeholder="Ex.: Academia" /></label>
       <label className="campo">Categoria
         <select id="f-categoria" value={f.categoria} onChange={(e) => set('categoria', e.target.value as NovoLancamento['categoria'])}>
           {categorias.map((c) => <option key={c} value={c}>{nomeCategoria[c]}</option>)}

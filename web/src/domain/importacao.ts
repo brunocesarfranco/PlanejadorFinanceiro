@@ -31,7 +31,7 @@ const iso = (l: string) => l.replace(DATA, '$3-$2-$1');
 const reais = (l: string) => Number(l.replace(/R\$|\s/g, '').replace(/\./g, '').replace(',', '.'));
 const numero = (l: string) => Number(l.replace(/\./g, '').replace(',', '.'));
 
-/** Nome curto e estável do ativo. "RDB - Nubank - Pós-Fixado - 100% CDI" -> "RDB Nubank 100% CDI". */
+/** Nome curto e estável do ativo. "CDB - Banco Exemplo - Pós-Fixado - 100% CDI" -> "CDB Banco Exemplo 100% CDI". */
 export function nomeAtivo(bruto: string): string {
   const t = bruto.trim();
   if (!t.includes(' - ')) return t;
