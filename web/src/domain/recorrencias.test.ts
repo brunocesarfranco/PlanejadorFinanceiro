@@ -12,7 +12,7 @@ const carteira = (lancamentos: Lancamento[], recorrencias: Recorrencia[] = []): 
   operacoes: [], proventos: [], metas: {}, recorrencias,
 });
 const rec = (extra: Partial<Recorrencia> = {}): Recorrencia => ({
-  id: 'r1', fonte: 'Aluguel Casa', descricao: 'Aluguel', categoria: 'moradia', valorCentavos: -297208, dia: 10, inicio: '2026-12', ...extra,
+  id: 'r1', fonte: 'Aluguel Apto', descricao: 'Aluguel', categoria: 'moradia', valorCentavos: -180000, dia: 10, inicio: '2026-12', ...extra,
 });
 const doRec = (c: Carteira) => c.lancamentos.filter((x) => x.recorrenciaId === 'r1').sort((a, b) => a.data.localeCompare(b.data));
 
@@ -38,29 +38,29 @@ describe('aplicarRecorrencia', () => {
     const r = aplicarRecorrencia(c, rec({ fim: '2027-02' }), '2026-12', novoId);
     expect(r.criados).toBe(3);
     expect(doRec(c).map((x) => [x.data, x.valorCentavos, x.status])).toEqual([
-      ['2026-12-10', -297208, 'previsto'], ['2027-01-10', -297208, 'previsto'], ['2027-02-10', -297208, 'previsto'],
+      ['2026-12-10', -180000, 'previsto'], ['2027-01-10', -180000, 'previsto'], ['2027-02-10', -180000, 'previsto'],
     ]);
   });
 
   it('adota o lançamento avulso de mesma fonte (sem acento/caixa) em vez de duplicar', () => {
-    const c = carteira([l('2027-01-04', 'aluguel casa', -290000, { descricao: 'Jan' })]);
+    const c = carteira([l('2027-01-04', 'aluguel apto', -175000, { descricao: 'Jan' })]);
     aplicarRecorrencia(c, rec({ fim: '2027-01' }), '2026-12', novoId);
     expect(c.lancamentos).toHaveLength(2);
     const jan = doRec(c)[1];
-    expect([jan.data, jan.valorCentavos, jan.fonte, jan.descricao]).toEqual(['2027-01-10', -297208, 'Aluguel Casa', 'Jan']);
+    expect([jan.data, jan.valorCentavos, jan.fonte, jan.descricao]).toEqual(['2027-01-10', -180000, 'Aluguel Apto', 'Jan']);
   });
 
   it('não altera realizado: só liga, para não gerar de novo', () => {
-    const c = carteira([l('2026-12-05', 'Água', -21362, { status: 'realizado' })]);
+    const c = carteira([l('2026-12-05', 'Água', -12345, { status: 'realizado' })]);
     aplicarRecorrencia(c, rec({ fonte: 'Agua', valorCentavos: -20000, dia: 5, fim: '2026-12' }), '2026-12', novoId);
     expect(c.lancamentos).toHaveLength(1);
-    expect(c.lancamentos[0]).toMatchObject({ data: '2026-12-05', valorCentavos: -21362, fonte: 'Água', recorrenciaId: 'r1' });
+    expect(c.lancamentos[0]).toMatchObject({ data: '2026-12-05', valorCentavos: -12345, fonte: 'Água', recorrenciaId: 'r1' });
   });
 
   it('não mexe em meses passados nem em aportes', () => {
     const c = carteira([
-      l('2026-11-05', 'Aluguel Casa', -1),
-      l('2026-12-05', 'Aluguel Casa', -2, { investimentoId: 'x' }),
+      l('2026-11-05', 'Aluguel Apto', -1),
+      l('2026-12-05', 'Aluguel Apto', -2, { investimentoId: 'x' }),
     ]);
     aplicarRecorrencia(c, rec({ fim: '2026-12' }), '2026-12', novoId);
     expect(c.lancamentos[0]).toMatchObject({ data: '2026-11-05', valorCentavos: -1 });
@@ -80,10 +80,10 @@ describe('aplicarRecorrencia', () => {
   it('gerar só completa meses faltantes, sem desfazer ajustes do usuário', () => {
     const c = carteira([], [rec({ fim: '2027-01' })]);
     aplicarRecorrencia(c, c.recorrencias[0], '2026-12', novoId);
-    doRec(c)[0].valorCentavos = -300000;
+    doRec(c)[0].valorCentavos = -190000;
     c.recorrencias[0].fim = '2027-02';
     expect(gerarRecorrencias(c, '2026-12', novoId).criados).toBe(1);
-    expect(doRec(c).map((x) => x.valorCentavos)).toEqual([-300000, -297208, -297208]);
+    expect(doRec(c).map((x) => x.valorCentavos)).toEqual([-190000, -180000, -180000]);
   });
 });
 
@@ -115,11 +115,11 @@ describe('novaRecorrenciaSchema', () => {
 
 describe('adoção com duas contas de mesma fonte', () => {
   it('liga cada conta ao lançamento de mesmo valor, sem trocar datas', () => {
-    const c = carteira([l('2027-01-15', 'Salário Valid', 422800), l('2027-01-30', 'Salário Valid', 183346)]);
-    aplicarRecorrencia(c, rec({ id: 'b', fonte: 'Salário Valid', valorCentavos: 183346, dia: 30, inicio: '2027-01', fim: '2027-01' }), '2026-12', novoId);
-    aplicarRecorrencia(c, rec({ id: 'a', fonte: 'Salário Valid', valorCentavos: 422800, dia: 15, inicio: '2027-01', fim: '2027-01' }), '2026-12', novoId);
+    const c = carteira([l('2027-01-15', 'Salário Empresa', 450000), l('2027-01-30', 'Salário Empresa', 180000)]);
+    aplicarRecorrencia(c, rec({ id: 'b', fonte: 'Salário Empresa', valorCentavos: 180000, dia: 30, inicio: '2027-01', fim: '2027-01' }), '2026-12', novoId);
+    aplicarRecorrencia(c, rec({ id: 'a', fonte: 'Salário Empresa', valorCentavos: 450000, dia: 15, inicio: '2027-01', fim: '2027-01' }), '2026-12', novoId);
     expect(c.lancamentos.map((x) => [x.data, x.valorCentavos, x.recorrenciaId])).toEqual([
-      ['2027-01-15', 422800, 'a'], ['2027-01-30', 183346, 'b'],
+      ['2027-01-15', 450000, 'a'], ['2027-01-30', 180000, 'b'],
     ]);
   });
 });

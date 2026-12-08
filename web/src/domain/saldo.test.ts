@@ -9,8 +9,8 @@ const l = (data: string, valorCentavos: number | null, extra: Partial<Lancamento
 });
 const carteira = (lancamentos: Lancamento[]): Carteira => ({
   versao: 1,
-  saldoInicial: { data: '2026-12-01', valorCentavos: 235471 },
-  investimentos: [{ id: 'a3', nome: 'Aporte 03', tipo: 'renda_fixa', saldoBaseCentavos: 1890564, dataBase: '2026-12-16' }],
+  saldoInicial: { data: '2026-12-01', valorCentavos: 150000 },
+  investimentos: [{ id: 'a3', nome: 'Tesouro Exemplo', tipo: 'renda_fixa', saldoBaseCentavos: 1200000, dataBase: '2026-12-16' }],
   lancamentos,
   operacoes: [],
   proventos: [],
@@ -20,43 +20,43 @@ const carteira = (lancamentos: Lancamento[]): Carteira => ({
 
 describe('calcularMeses', () => {
   it('calcula saldo corrido em ordem de data, não de inserção', () => {
-    const [dez] = calcularMeses(carteira([l('2026-12-15', -10000), l('2026-12-05', 113714)]));
-    expect(dez.linhas.map((x) => x.saldo)).toEqual([235471 + 113714, 235471 + 113714 - 10000]);
-    expect(dez.entradas).toBe(113714);
+    const [dez] = calcularMeses(carteira([l('2026-12-15', -10000), l('2026-12-05', 250000)]));
+    expect(dez.linhas.map((x) => x.saldo)).toEqual([150000 + 250000, 150000 + 250000 - 10000]);
+    expect(dez.entradas).toBe(250000);
     expect(dez.saidas).toBe(-10000);
   });
 
   it('carrega fechamento para o mês seguinte, inclusive meses vazios', () => {
     const ms = calcularMeses(carteira([l('2026-12-05', 100), l('2027-02-05', 50)]));
     expect(ms.map((m) => m.mes)).toEqual(['2026-12', '2027-01', '2027-02']);
-    expect(ms[1].abertura).toBe(235571);
-    expect(ms[1].fechamento).toBe(235571);
-    expect(ms[2].fechamento).toBe(235621);
+    expect(ms[1].abertura).toBe(150100);
+    expect(ms[1].fechamento).toBe(150100);
+    expect(ms[2].fechamento).toBe(150150);
   });
 
   it('valor a definir não altera saldo', () => {
     const [dez] = calcularMeses(carteira([l('2026-12-30', null)]));
-    expect(dez.fechamento).toBe(235471);
+    expect(dez.fechamento).toBe(150000);
     expect(dez.aDefinir).toBe(1);
   });
 
   it('aporte sai do caixa e soma no investimento', () => {
-    const ms = calcularMeses(carteira([l('2027-01-16', -765334, { investimentoId: 'a3' })]));
-    expect(ms[1].fechamento).toBe(235471 - 765334);
-    expect(ms[0].investido.a3).toBe(1890564);
-    expect(ms[1].investido.a3).toBe(2655898);
+    const ms = calcularMeses(carteira([l('2027-01-16', -500000, { investimentoId: 'a3' })]));
+    expect(ms[1].fechamento).toBe(150000 - 500000);
+    expect(ms[0].investido.a3).toBe(1200000);
+    expect(ms[1].investido.a3).toBe(1700000);
   });
 });
 
 describe('money', () => {
   it('lê formatos do Notion', () => {
-    expect(lerValor('1.203,7')).toBe(120370);
-    expect(lerValor('-2.972,08')).toBe(-297208);
+    expect(lerValor('1.234,5')).toBe(123450);
+    expect(lerValor('-3.456,78')).toBe(-345678);
     expect(lerValor('+11.000')).toBe(1100000);
     expect(lerValor('')).toBeNull();
     expect(lerValor('abc')).toBeNaN();
   });
-  it('formata', () => expect(formatarCentavos(-297208)).toBe('-2.972,08'));
+  it('formata', () => expect(formatarCentavos(-345678)).toBe('-3.456,78'));
   it('próximo mês vira o ano', () => expect(proximoMes('2026-12')).toBe('2027-01'));
 });
 
@@ -65,12 +65,12 @@ describe('diasDoMes', () => {
     const [dez] = calcularMeses(carteira([l('2026-12-05', 1000), l('2026-12-05', -300), l('2026-12-10', null), l('2026-12-20', -200)]));
     const dias = diasDoMes(dez);
     expect(dias).toHaveLength(31);
-    expect(dias[0].saldo).toBe(235471);
-    expect(dias[4]).toMatchObject({ data: '2026-12-05', entradas: 1000, saidas: -300, saldo: 236171 });
+    expect(dias[0].saldo).toBe(150000);
+    expect(dias[4]).toMatchObject({ data: '2026-12-05', entradas: 1000, saidas: -300, saldo: 150700 });
     expect(dias[4].linhas).toHaveLength(2);
-    expect(dias[9]).toMatchObject({ entradas: 0, saidas: 0, saldo: 236171 });
+    expect(dias[9]).toMatchObject({ entradas: 0, saidas: 0, saldo: 150700 });
     expect(dias[9].linhas).toHaveLength(1);
-    expect(dias[30].saldo).toBe(235971);
+    expect(dias[30].saldo).toBe(150500);
   });
 });
 
@@ -94,9 +94,9 @@ describe('saldoEm', () => {
       l('2026-12-03', -300),
       l('2026-12-10', -50, { status: 'realizado' }),
     ]);
-    expect(saldoEm(c, '2026-12-04')).toBe(235471 + 700);
-    expect(saldoEm(c, '2026-12-04', true)).toBe(235471 + 1000);
-    expect(saldoEm(c, '2026-12-31', true)).toBe(235471 + 950);
+    expect(saldoEm(c, '2026-12-04')).toBe(150000 + 700);
+    expect(saldoEm(c, '2026-12-04', true)).toBe(150000 + 1000);
+    expect(saldoEm(c, '2026-12-31', true)).toBe(150000 + 950);
   });
 });
 
@@ -109,7 +109,7 @@ describe('saldoEmConta', () => {
       l('2027-01-10', -50, { status: 'realizado' }),
       l('2026-12-04', null, { status: 'realizado' }),
     ]);
-    expect(saldoEmConta(c)).toBe(235471 + 950);
+    expect(saldoEmConta(c)).toBe(150000 + 950);
   });
 });
 
@@ -120,6 +120,6 @@ describe('agruparDiasVazios', () => {
     const blocos = agruparDiasVazios(diasDoMes(dez), (d) => d.linhas.length > 0, '2026-12-04');
     expect(blocos.slice(0, 5).map((b) => (b.tipo === 'dia' ? b.dia.data.slice(8) : `${b.de.slice(8)}-${b.ate.slice(8)}`))).toEqual(['01-01', '02', '03-03', '04', '05-05']);
     expect(blocos[5]).toMatchObject({ tipo: 'dia' });
-    expect(blocos[6]).toMatchObject({ tipo: 'vazio', de: '2026-12-07', ate: '2026-12-31', saldo: 235471 + 50 });
+    expect(blocos[6]).toMatchObject({ tipo: 'vazio', de: '2026-12-07', ate: '2026-12-31', saldo: 150000 + 50 });
   });
 });

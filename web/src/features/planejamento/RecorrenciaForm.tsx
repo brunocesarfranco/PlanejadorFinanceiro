@@ -45,7 +45,7 @@ export function RecorrenciaForm({ inicial, mesAtual, onSalvar, onCancelar }: Pro
         <label className={f.tipo === 'entrada' ? 'ativo pos' : ''}><input type="radio" name="tipo" checked={f.tipo === 'entrada'} onChange={() => set('tipo', 'entrada')} />Entrada</label>
         <label className={f.tipo === 'saida' ? 'ativo neg' : ''}><input type="radio" name="tipo" checked={f.tipo === 'saida'} onChange={() => set('tipo', 'saida')} />Saída</label>
       </fieldset>
-      <label className="campo">Conta<input required maxLength={80} autoFocus value={f.fonte} onChange={(e) => set('fonte', e.target.value)} placeholder="Ex.: Aluguel Casa" /></label>
+      <label className="campo">Conta<input required maxLength={80} autoFocus value={f.fonte} onChange={(e) => set('fonte', e.target.value)} placeholder="Ex.: Academia" /></label>
       <label className="campo">Categoria
         <select value={f.categoria} onChange={(e) => set('categoria', e.target.value as NovaRecorrencia['categoria'])}>
           {categorias.filter((c) => c !== 'investimento').map((c) => <option key={c} value={c}>{nomeCategoria[c]}</option>)}

@@ -5,7 +5,7 @@ export function formatarCentavos(c: number): string {
   return fmt.format(c / 100);
 }
 
-/** "1.234,56" | "-213,62" | "11000" | "R$ 1.203,7" -> centavos. Vazio -> null. Inválido -> NaN. */
+/** "1.234,56" | "-45,67" | "11000" | "R$ 1.234,5" -> centavos. Vazio -> null. Inválido -> NaN. */
 export function lerValor(texto: string): number | null {
   const t = texto.replace(/R\$|\s/g, '');
   if (t === '') return null;

@@ -54,8 +54,8 @@ AAAA11
 FIIs
 Compra
 52
-R$ 9,54
-R$ 496,08
+R$ 9,25
+R$ 481,00
 52
 06/11/2025
 manual
@@ -76,8 +76,8 @@ CCCC11
 BRAETFs
 Compra
 1
-R$ 441,23
-R$ 441,23
+R$ 432,10
+R$ 432,10
 1
 11/09/2026
 manual`;
@@ -97,8 +97,8 @@ BTC
 Criptomoedas
 Compra
 < 0,01
-R$ 398.721,53
-R$ 299,399997
+R$ 400.000,00
+R$ 300,360000
 10/09/2026
 manual`;
 
@@ -141,15 +141,15 @@ describe('lerTextoInvestidor10', () => {
   it('lê renda variável com quantidade e infere o tipo pela categoria', () => {
     const { operacoes } = lerTextoInvestidor10(variavel);
     expect(operacoes.map((o) => [o.nome, o.tipo, o.quantidade, o.valorCentavos, o.data])).toEqual([
-      ['AAAA11', 'fiis', 52, 49608, '2025-11-06'],
+      ['AAAA11', 'fiis', 52, 48100, '2025-11-06'],
       ['BBBB3', 'acoes', 3, 2931, '2026-01-13'],
-      ['CCCC11', 'etfs', 1, 44123, '2026-09-11'],
+      ['CCCC11', 'etfs', 1, 43210, '2026-09-11'],
     ]);
   });
 
   it('cripto com quantidade "< 0,01" calcula pela divisão total/preço', () => {
     const [btc] = lerTextoInvestidor10(cripto).operacoes;
-    expect(btc).toMatchObject({ nome: 'BTC', tipo: 'cripto', valorCentavos: 29940, quantidade: 0.0007509 });
+    expect(btc).toMatchObject({ nome: 'BTC', tipo: 'cripto', valorCentavos: 30036, quantidade: 0.0007509 });
   });
 
   it('lê proventos com data com, pagamento, quantidade e total', () => {
@@ -170,7 +170,7 @@ describe('lerTextoInvestidor10', () => {
     expect(r.operacoes.map((o) => [o.nome, o.valorCentavos])).toEqual([['ITUB3', 30000]]);
   });
 
-  it('nome curto de renda fixa', () => expect(nomeAtivo('RDB - Nubank - Pós-Fixado - 120% CDI')).toBe('RDB Nubank 120% CDI'));
+  it('nome curto de renda fixa', () => expect(nomeAtivo('CDB - Banco Exemplo - Pós-Fixado - 120% CDI')).toBe('CDB Banco Exemplo 120% CDI'));
 });
 
 describe('separarNovos', () => {

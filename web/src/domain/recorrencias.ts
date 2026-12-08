@@ -41,7 +41,7 @@ export function parcelasRestantes(r: Recorrencia, mesAtual: string): number | nu
 export const normalizar = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
 
 /**
- * Entre lançamentos avulsos de mesma fonte no mês (ex.: dois pagamentos "Salário Valid"),
+ * Entre lançamentos avulsos de mesma fonte no mês (ex.: dois pagamentos "Salário Empresa"),
  * escolhe o de mesmo valor e, depois, o de dia mais próximo do vencimento.
  */
 function melhorAvulso(cands: Lancamento[], r: Recorrencia): Lancamento | undefined {
